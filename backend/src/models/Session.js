@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 
 const sessionSchema = new mongoose.Schema(
   {
+    name: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     language: {
       type: String,
       required: true,
@@ -24,7 +29,7 @@ const sessionSchema = new mongoose.Schema(
     ],
     sessionType: {
       type: String,
-      enum: ["one-on-one", "group"],
+      enum: ["one-on-one", "group", "livestream"],
       default: "one-on-one",
     },
     maxParticipants: {

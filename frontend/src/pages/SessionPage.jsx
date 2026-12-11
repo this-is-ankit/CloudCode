@@ -1,6 +1,6 @@
 import { useUser, useAuth } from "@clerk/clerk-react";
 import { useEffect, useState, useRef, useCallback } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import io from "socket.io-client";
 import WhiteboardPanel from "../components/WhiteboardPanel";
 import WhiteboardErrorBoundary from "../components/WhiteboardErrorBoundary";
@@ -11,9 +11,9 @@ import {
   useKickParticipant,
 } from "../hooks/useSessions";
 import { executeCode } from "../lib/piston";
-import Navbar from "../components/Navbar";
+import { formatLanguageName } from "../lib/utils";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
-import { Loader2Icon, KeyIcon, ListChecksIcon, PencilOffIcon } from "../components/icons/ModernIcons";
+import { Loader2Icon, KeyIcon, PencilOffIcon } from "../components/icons/ModernIcons";
 import toast from "react-hot-toast";
 import CodeEditorPanel from "../components/CodeEditorPanel";
 import OutputPanel from "../components/OutputPanel";
@@ -32,10 +32,15 @@ function SessionPage() {
   const [output, setOutput] = useState(null);
   const [isRunning, setIsRunning] = useState(false);
   const [accessCode, setAccessCode] = useState("");
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const [isCodeOpen, setIsCodeOpen] = useState(false);
   const [isAntiCheatEnabled, setIsAntiCheatEnabled] = useState(false);
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [isVideoDocked, setIsVideoDocked] = useState(false);
+  const [floatSize, setFloatSize] = useState({ width: 380, height: 256 });
+  const [dockedVideoPercent, setDockedVideoPercent] = useState(35);
+  const workspaceRef = useRef(null);
   const [whiteboardScene, setWhiteboardScene] = useState(null);
   const [whiteboardWriteMode, setWhiteboardWriteMode] = useState("host-only");
   const [whiteboardWriterIds, setWhiteboardWriterIds] = useState([]);
@@ -102,11 +107,63 @@ function SessionPage() {
   const [selectedLanguage, setSelectedLanguage] = useState("javascript");
   const [code, setCode] = useState("");
 
-  const codePanelDefaultSize = isWhiteboardOpen ? 30 : 60;
-  const whiteboardPanelDefaultSize = isCodeOpen ? 30 : 60;
-  const videoPanelDefaultSize = isCodeOpen || isWhiteboardOpen ? 40 : 100;
+  const hasWorkspace = isCodeOpen || isWhiteboardOpen;
+  const isFloatingVideo = hasWorkspace && !isVideoDocked;
+  const isSplitVideo = hasWorkspace && isVideoDocked;
 
-  const panelGroupRef = useRef(null);
+  let videoContainerClass = "flex-1 h-full bg-base-100 overflow-hidden";
+  let videoContainerStyle = undefined;
+
+  if (isFloatingVideo) {
+    videoContainerClass =
+      "absolute bottom-4 right-4 z-30 rounded-xl border border-base-300 bg-base-100 shadow-lg overflow-hidden";
+    videoContainerStyle = { width: floatSize.width, height: floatSize.height };
+  } else if (isSplitVideo) {
+    videoContainerClass = "h-full bg-base-100 overflow-hidden shrink-0";
+    videoContainerStyle = { width: `${dockedVideoPercent}%` };
+  }
+
+  const handleFloatResizeStart = (event) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startWidth = floatSize.width;
+    const startHeight = floatSize.height;
+
+    const onMove = (moveEvent) => {
+      const nextWidth = Math.min(720, Math.max(260, startWidth + (startX - moveEvent.clientX)));
+      const nextHeight = Math.min(540, Math.max(190, startHeight + (startY - moveEvent.clientY)));
+      setFloatSize({ width: nextWidth, height: nextHeight });
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const handleDockedResizeStart = (event) => {
+    event.preventDefault();
+    if (!workspaceRef.current) return;
+    const rect = workspaceRef.current.getBoundingClientRect();
+
+    const onMove = (moveEvent) => {
+      const nextPercent = ((rect.right - moveEvent.clientX) / rect.width) * 100;
+      const clamped = Math.min(65, Math.max(22, nextPercent));
+      setDockedVideoPercent(clamped);
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
 
   const applyWhiteboardPermissions = useCallback(({ writeMode, writerIds }) => {
     if (typeof writeMode === "string") {
@@ -582,78 +639,85 @@ function SessionPage() {
     );
   }
 
+  const handleCopyCode = () => {
+    if (!session?.code) return;
+    navigator.clipboard?.writeText(session.code);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 1500);
+  };
+
   return (
-    <div className="h-screen bg-base-100 flex flex-col">
-      <Navbar />
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="p-4 bg-base-100 border-b border-base-300 flex items-center justify-between flex-shrink-0">
-          <div>
-            <h1 className="text-xl font-bold text-base-content">
-              {session?.language?.toUpperCase() || "SESSION"}
-            </h1>
-            <div className="flex items-center gap-2 text-sm text-base-content/60">
-              <span>Host: {session?.host?.name}</span>
-              <span>•</span>
-              {/* UPDATED: Show count of participants */}
-              <span>
-                Participants: {session?.participants?.length || 0} /{" "}
-                {session?.maxParticipants}
-              </span>
-              {isHost && (
-                <>
-                  <span>•</span>
-                  <span className="font-mono bg-primary/10 text-primary px-2 py-0.5 rounded border border-primary/20">
-                    Code: {session.code}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
+    <div className="h-screen bg-base-100 flex flex-col overflow-hidden">
+      <header className="h-12 px-4 bg-base-200 border-b border-base-300 flex items-center justify-between gap-4 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link
+            to="/dashboard"
+            className="text-xs font-medium text-base-content/75 hover:text-primary transition-colors shrink-0"
+          >
+            ← Dashboard
+          </Link>
+          <span className="h-4 w-px bg-base-300" />
+          <h1 className="text-sm font-bold text-base-content truncate">
+            {session?.name || formatLanguageName(session?.language, "Session")}
+          </h1>
+          <span className="text-xs text-base-content/70 hidden sm:inline">
+            Host: {session?.host?.name}
+          </span>
+          <span className="text-xs font-mono text-base-content/70">
+            {session?.participants?.length || 0}/{session?.maxParticipants}
+          </span>
+          {isHost && session?.code && (
             <button
-              onClick={toggleQuizPanel}
-              className={`btn btn-sm gap-2 ${isQuizOpen ? "btn-accent" : "btn-ghost"}`}
+              type="button"
+              onClick={handleCopyCode}
+              className="font-mono text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-md border border-primary/30 hover:bg-primary/20 transition-colors"
+              title="Copy session code"
             >
-              <ListChecksIcon className="w-4 h-4" />
-              Quiz
+              {copiedCode ? "Copied" : `Code: ${session.code}`}
             </button>
-
-            {isHost && session?.status === "active" && (
-              <HostToolsPopover
-                session={session}
-                isAntiCheatEnabled={isAntiCheatEnabled}
-                isCodeOpen={isCodeOpen}
-                isWhiteboardOpen={isWhiteboardOpen}
-                whiteboardWriteMode={whiteboardWriteMode}
-                whiteboardWriterIds={whiteboardWriterIds}
-                onToggleAntiCheat={toggleAntiCheat}
-                onToggleCodeSpace={toggleCodeSpace}
-                onToggleWhiteboard={toggleWhiteboard}
-                onWhiteboardWriteModeChange={handleWhiteboardWriteModeChange}
-                onToggleWriterAccess={handleToggleWriterAccess}
-                onToggleQuizPanel={toggleQuizPanel}
-                onKickParticipant={handleKickParticipant}
-                onEndSession={handleEndSession}
-              />
-            )}
-
-            {isWhiteboardOpen && !canWriteWhiteboard && (
-              <span className="badge badge-warning gap-1">
-                <PencilOffIcon className="w-3 h-3" />
-                View only
-              </span>
-            )}
-          </div>
+          )}
         </div>
 
-        <div className="flex-1 overflow-hidden relative">
-          <PanelGroup ref={panelGroupRef} direction="horizontal">
-            {isCodeOpen && (
-              <>
-                {/* --- FIX: Added id and order --- */}
-                <Panel id="code-panel" order={1} defaultSize={codePanelDefaultSize} minSize={20}>
+        <div className="flex items-center gap-2 shrink-0">
+          {isHost && session?.status === "active" && (
+            <HostToolsPopover
+              session={session}
+              isAntiCheatEnabled={isAntiCheatEnabled}
+              isCodeOpen={isCodeOpen}
+              isWhiteboardOpen={isWhiteboardOpen}
+              whiteboardWriteMode={whiteboardWriteMode}
+              whiteboardWriterIds={whiteboardWriterIds}
+              onToggleAntiCheat={toggleAntiCheat}
+              onToggleCodeSpace={toggleCodeSpace}
+              onToggleWhiteboard={toggleWhiteboard}
+              onWhiteboardWriteModeChange={handleWhiteboardWriteModeChange}
+              onToggleWriterAccess={handleToggleWriterAccess}
+              onToggleQuizPanel={toggleQuizPanel}
+              onKickParticipant={handleKickParticipant}
+              onEndSession={handleEndSession}
+            />
+          )}
+
+          {isWhiteboardOpen && !canWriteWhiteboard && (
+            <span className="badge badge-warning badge-sm gap-1">
+              <PencilOffIcon className="w-3 h-3" />
+              View only
+            </span>
+          )}
+        </div>
+      </header>
+
+      <div ref={workspaceRef} className="flex-1 flex overflow-hidden relative">
+        {hasWorkspace && (
+          <div className="flex-1 min-w-0 h-full">
+            <PanelGroup direction="horizontal" className="h-full">
+              {isCodeOpen && (
+                <Panel
+                  id="code-panel"
+                  order={1}
+                  defaultSize={isWhiteboardOpen ? 50 : 100}
+                  minSize={20}
+                >
                   <div className="h-full flex flex-col">
                     <div className="flex-1 overflow-hidden">
                       <PanelGroup direction="vertical">
@@ -667,7 +731,7 @@ function SessionPage() {
                             onRunCode={handleRunCode}
                           />
                         </Panel>
-                        <PanelResizeHandle className="h-2 bg-base-300 hover:bg-primary transition-colors cursor-row-resize" />
+                        <PanelResizeHandle className="h-1 bg-base-300 hover:bg-primary transition-colors cursor-row-resize" />
                         <Panel defaultSize={30} minSize={15}>
                           <OutputPanel output={output} />
                         </Panel>
@@ -675,14 +739,19 @@ function SessionPage() {
                     </div>
                   </div>
                 </Panel>
-                <PanelResizeHandle className="w-2 bg-base-300 hover:bg-primary transition-colors cursor-col-resize" />
-              </>
-            )}
+              )}
 
-            {/* NEW: Whiteboard Panel */}
-            {isWhiteboardOpen && (
-              <>
-                <Panel id="whiteboard-panel" order={2} defaultSize={whiteboardPanelDefaultSize} minSize={20}>
+              {isCodeOpen && isWhiteboardOpen && (
+                <PanelResizeHandle className="w-1 bg-base-300 hover:bg-primary transition-colors cursor-col-resize" />
+              )}
+
+              {isWhiteboardOpen && (
+                <Panel
+                  id="whiteboard-panel"
+                  order={2}
+                  defaultSize={isCodeOpen ? 50 : 100}
+                  minSize={20}
+                >
                   <WhiteboardErrorBoundary>
                     <div className="h-full w-full relative">
                       <WhiteboardPanel
@@ -695,54 +764,66 @@ function SessionPage() {
                     </div>
                   </WhiteboardErrorBoundary>
                 </Panel>
-                <PanelResizeHandle className="w-2 bg-base-300 hover:bg-primary transition-colors cursor-col-resize" />
-              </>
-            )}
+              )}
+            </PanelGroup>
+          </div>
+        )}
 
-            {/* --- FIX: Added id and order --- */}
-            <Panel
-              id="video-panel"
-              order={3}
-              defaultSize={videoPanelDefaultSize}
-              minSize={20}
+        {isSplitVideo && (
+          <div
+            onPointerDown={handleDockedResizeStart}
+            className="w-1 bg-base-300 hover:bg-primary transition-colors cursor-col-resize shrink-0"
+            title="Drag to resize"
+          />
+        )}
+
+        <div className={videoContainerClass} style={videoContainerStyle}>
+          {isFloatingVideo && (
+            <div
+              onPointerDown={handleFloatResizeStart}
+              className="absolute top-0 left-0 z-40 size-4 cursor-nwse-resize flex items-center justify-center"
+              title="Drag corner to resize"
             >
-              <div className="h-full bg-base-200 p-4 overflow-auto relative">
-                {!streamClient || !call ? (
-                  <div className="h-full flex items-center justify-center">
-                    <Loader2Icon className="animate-spin size-10 text-primary" />
-                  </div>
-                ) : (
-                  <StreamVideo client={streamClient}>
-                    <StreamCall call={call}>
-                      <VideoCallUI
-                        chatClient={chatClient}
-                        channel={channel}
-                        participants={session?.participants}
-                      />
-                    </StreamCall>
-                  </StreamVideo>
-                )}
+              <span className="size-2 border-t-2 border-l-2 border-primary/70 rounded-tl-sm" />
+            </div>
+          )}
 
-                <QuizPanel
-                  isHost={isHost}
-                  isOpen={isQuizOpen || Boolean(activeQuizRound)}
-                  activeRound={activeQuizRound}
-                  quizBank={quizBank}
-                  leaderboard={quizLeaderboard}
-                  top3={quizTop3}
-                  mySubmission={myQuizSubmission}
-                  roundResult={lastRoundResult}
-                  onClose={() => setIsQuizOpen(false)}
-                  onUploadQuiz={handleUploadQuiz}
-                  onAddManualQuestion={handleAddManualQuestion}
-                  onStartRound={handleStartQuizRound}
-                  onEndRound={handleEndQuizRound}
-                  onSubmitAnswer={handleSubmitQuizAnswer}
+          {!streamClient || !call ? (
+            <div className="h-full flex items-center justify-center">
+              <Loader2Icon className="animate-spin size-8 text-primary" />
+            </div>
+          ) : (
+            <StreamVideo client={streamClient}>
+              <StreamCall call={call}>
+                <VideoCallUI
+                  chatClient={chatClient}
+                  channel={channel}
+                  isFloating={isFloatingVideo}
+                  canToggleLayout={hasWorkspace}
+                  isDocked={isVideoDocked}
+                  onToggleLayout={() => setIsVideoDocked(!isVideoDocked)}
                 />
-              </div>
-            </Panel>
-          </PanelGroup>
+              </StreamCall>
+            </StreamVideo>
+          )}
         </div>
+
+        <QuizPanel
+          isHost={isHost}
+          isOpen={isQuizOpen || Boolean(activeQuizRound)}
+          activeRound={activeQuizRound}
+          quizBank={quizBank}
+          leaderboard={quizLeaderboard}
+          top3={quizTop3}
+          mySubmission={myQuizSubmission}
+          roundResult={lastRoundResult}
+          onClose={() => setIsQuizOpen(false)}
+          onUploadQuiz={handleUploadQuiz}
+          onAddManualQuestion={handleAddManualQuestion}
+          onStartRound={handleStartQuizRound}
+          onEndRound={handleEndQuizRound}
+          onSubmitAnswer={handleSubmitQuizAnswer}
+        />
       </div>
     </div>
   );

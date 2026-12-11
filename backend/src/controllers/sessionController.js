@@ -4,9 +4,10 @@ import { quizStateByRoom, whiteboardPersistTimersByRoom, whiteboardStateByRoom }
 
 export async function createSession(req, res) {
   try {
-    const { language, sessionType = "one-on-one", maxParticipants } = req.body;
+    const { name, language, sessionType = "one-on-one", maxParticipants } = req.body;
     const userId = req.user._id;
     const clerkId = req.user.clerkId;
+    const sessionName = typeof name === "string" && name.trim() ? name.trim() : "Untitled Session";
 
     if (!language) {
       return res.status(400).json({ message: "Language is required" });
@@ -31,6 +32,7 @@ export async function createSession(req, res) {
 
     // SAVE THE CODE TO THE DB
     const session = await Session.create({
+      name: sessionName,
       language,
       host: userId,
       callId,
@@ -48,7 +50,7 @@ export async function createSession(req, res) {
     });
 
     const channel = chatClient.channel("messaging", callId, {
-      name: `${language.charAt(0).toUpperCase() + language.slice(1)} Session`,
+      name: sessionName,
       created_by_id: clerkId,
       members: [clerkId],
     });
@@ -238,13 +240,21 @@ export async function endSession(req, res) {
       return res.status(400).json({ message: "Session is already completed" });
     }
 
-    // delete stream video call
-    const call = streamClient.video.call("default", session.callId);
-    await call.delete({ hard: true });
+    if (session.callId) {
+      try {
+        const call = streamClient.video.call("default", session.callId);
+        await call.delete({ hard: true });
+      } catch (streamError) {
+        console.warn("Stream call delete skipped:", streamError.message);
+      }
 
-    // delete stream chat channel
-    const channel = chatClient.channel("messaging", session.callId);
-    await channel.delete();
+      try {
+        const channel = chatClient.channel("messaging", session.callId);
+        await channel.delete();
+      } catch (chatError) {
+        console.warn("Stream channel delete skipped:", chatError.message);
+      }
+    }
 
     session.status = "completed";
     await session.save();

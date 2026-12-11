@@ -3,6 +3,7 @@ import { LANGUAGE_CONFIG } from "../data/problems";
 import { useState } from "react";
 
 function CreateSessionModal({ isOpen, onClose, onCreateRoom, isCreating }) {
+  const [name, setName] = useState("");
   const [language, setLanguage] = useState("javascript");
   const [sessionType, setSessionType] = useState("one-on-one");
   const [maxParticipants, setMaxParticipants] = useState(5);
@@ -10,11 +11,11 @@ function CreateSessionModal({ isOpen, onClose, onCreateRoom, isCreating }) {
   if (!isOpen) return null;
 
   const handleCreate = () => {
-    // Pass the new configuration to the creation handler
-    onCreateRoom({ 
-      language, 
-      sessionType, 
-      maxParticipants: sessionType === "group" ? maxParticipants : 1 
+    onCreateRoom({
+      name: name.trim(),
+      language,
+      sessionType,
+      maxParticipants: sessionType === "group" ? maxParticipants : 1,
     });
   };
 
@@ -24,6 +25,19 @@ function CreateSessionModal({ isOpen, onClose, onCreateRoom, isCreating }) {
         <h3 className="font-bold text-2xl mb-6">Create New Session</h3>
 
         <div className="space-y-6">
+          {/* SESSION NAME */}
+          <div className="space-y-2">
+            <label className="label-text font-semibold">Session Name</label>
+            <input
+              type="text"
+              maxLength={80}
+              placeholder="e.g. Frontend Mock Interview"
+              className="input input-bordered w-full"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+
           {/* SESSION TYPE SELECTION */}
           <div className="space-y-2">
             <label className="label-text font-semibold">Session Type</label>

@@ -1,102 +1,92 @@
-import {
-  ArrowRightIcon,
-  Code2Icon,
-  CrownIcon,
-  SparklesIcon,
-  UsersIcon,
-  ZapIcon,
-  LoaderIcon,
-} from "./icons/ModernIcons";
+import { ArrowRightIcon, Code2Icon, CrownIcon, LoaderIcon, UsersIcon } from "./icons/ModernIcons";
 import { Link } from "react-router";
+import { formatLanguageName } from "../lib/utils";
 
-function ActiveSessions({ sessions, isLoading, isUserInSession }) {
+function ActiveSessions({ sessions, isLoading, isUserInSession, onCreateSession }) {
   return (
-    <div className="lg:col-span-2 card bg-base-100 border-2 border-primary/20 hover:border-primary/30 h-full">
-      <div className="card-body">
-        {/* HEADERS SECTION */}
-        <div className="flex items-center justify-between mb-6">
-          {/* TITLE AND ICON */}
-          <div className="flex items-center gap-3">
-            <div className="icon-box p-2">
-              <ZapIcon className="size-5 text-base-content" />
-            </div>
-            <h2 className="text-2xl font-black">Live Sessions</h2>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="size-2 bg-success rounded-none" />
-            <span className="text-sm font-medium text-success">{sessions.length} active</span>
-          </div>
-        </div>
-
-        {/* SESSIONS LIST */}
-        <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-20">
-              <LoaderIcon className="size-10 animate-spin text-primary" />
-            </div>
-          ) : sessions.length > 0 ? (
-            sessions.map((session) => (
-              <div
-                key={session._id}
-                className="card bg-base-200 border-2 border-base-300 hover:border-primary/50"
-              >
-                <div className="flex items-center justify-between gap-4 p-5">
-                  {/* LEFT SIDE */}
-                  <div className="flex items-center gap-4 flex-1">
-                    <div className="icon-box relative size-14">
-                      <Code2Icon className="size-7 text-base-content" />
-                      <div className="absolute -top-1 -right-1 size-4 bg-success rounded-none border-2 border-base-100" />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="font-bold text-lg truncate">
-                          {session.language?.toUpperCase() || "UNKNOWN"}
-                        </h3>
-                      </div>
-
-                      <div className="flex items-center gap-4 text-sm opacity-80">
-                        <div className="flex items-center gap-1.5">
-                          <CrownIcon className="size-4" />
-                          <span className="font-medium">{session.host?.name}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <UsersIcon className="size-4" />
-                          <span className="text-xs">{session.participants?.length >= session.maxParticipants ? `${session.participants.length + 1}/${session.maxParticipants + 1}` : `${session.participants?.length || 0 + 1}/${session.maxParticipants + 1}`}</span>
-                        </div>
-                        {session.participants?.length >= session.maxParticipants && !isUserInSession(session) ? (
-                          <span className="badge badge-error badge-sm">FULL</span>
-                        ) : (
-                          <span className="badge badge-success badge-sm">OPEN</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {session.participants?.length >= session.maxParticipants && !isUserInSession(session) ? (
-                    <button className="btn btn-disabled btn-sm">Full</button>
-                  ) : (
-                    <Link to={`/session/${session._id}`} className="btn btn-primary btn-sm gap-2">
-                      {isUserInSession(session) ? "Rejoin" : "Join"}
-                      <ArrowRightIcon className="size-4" />
-                    </Link>
-                  )}
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="text-center py-16">
-              <div className="icon-box w-20 h-20 mx-auto mb-4">
-                <SparklesIcon className="w-10 h-10 text-base-content/70" />
-              </div>
-              <p className="text-lg font-semibold opacity-70 mb-1">No active sessions</p>
-              <p className="text-sm opacity-50">Be the first to create one!</p>
-            </div>
-          )}
+    <section className="border border-base-300 bg-base-200 rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-base-300">
+        <h2 className="text-base font-bold text-base-content">Live Sessions</h2>
+        <div className="flex items-center gap-2 text-xs font-medium text-success">
+          <span className="size-2 rounded-full bg-success" />
+          <span>{sessions.length} active</span>
         </div>
       </div>
-    </div>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <LoaderIcon className="size-6 animate-spin text-primary" />
+        </div>
+      ) : sessions.length === 0 ? (
+        <div className="px-5 py-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-base-content">No active sessions right now</p>
+            <p className="text-xs text-base-content/70 mt-0.5">
+              Start a room to collaborate with video, code, and whiteboard.
+            </p>
+          </div>
+          {onCreateSession && (
+            <button onClick={onCreateSession} className="btn btn-primary btn-sm self-start">
+              Create Session
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="divide-y divide-base-300">
+          {sessions.map((session) => {
+            const count = session.participants?.length || 0;
+            const isJoined = isUserInSession(session);
+            const isFull = count >= session.maxParticipants && !isJoined;
+            const actionLabel = isJoined ? "Rejoin" : "Join";
+
+            return (
+              <div
+                key={session._id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 hover:bg-base-300/40 transition-colors"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="icon-box size-10 shrink-0">
+                    <Code2Icon className="size-5 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-sm text-base-content truncate">
+                        {session.name || formatLanguageName(session.language)}
+                      </span>
+                      <span className={`badge badge-xs ${isFull ? "badge-error" : "badge-success"}`}>
+                        {isFull ? "Full" : "Open"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-base-content/70 mt-1">
+                      <span className="flex items-center gap-1">
+                        <CrownIcon className="size-3.5" />
+                        {session.host?.name || "Host"}
+                      </span>
+                      <span className="flex items-center gap-1 font-mono">
+                        <UsersIcon className="size-3.5" />
+                        {count + 1}/{session.maxParticipants + 1}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {isFull ? (
+                  <button className="btn btn-disabled btn-sm" disabled>
+                    Full
+                  </button>
+                ) : (
+                  <Link to={`/session/${session._id}`} className="btn btn-primary btn-sm gap-1.5">
+                    <span>{actionLabel}</span>
+                    <ArrowRightIcon className="size-4" />
+                  </Link>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
+
 export default ActiveSessions;

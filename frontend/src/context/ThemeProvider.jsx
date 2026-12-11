@@ -20,11 +20,12 @@ const resolveTheme = (mode) => {
 
 export function ThemeProvider({ children }) {
   const [mode, setMode] = useState(() => {
-    if (typeof window === "undefined") return "system";
+    if (typeof window === "undefined") return "dark";
     const persisted = window.localStorage.getItem(STORAGE_KEY);
-    return persisted === "light" || persisted === "dark" || persisted === "system"
-      ? persisted
-      : "system";
+    if (persisted === "light" || persisted === "dark" || persisted === "system") {
+      return persisted;
+    }
+    return "dark";
   });
   const [theme, setTheme] = useState(() => resolveTheme(mode));
 

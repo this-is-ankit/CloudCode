@@ -1,92 +1,69 @@
-import { Code2, Clock, Users, Trophy, Loader } from "./icons/ModernIcons";
+import { Clock, Code2, Loader, Users } from "./icons/ModernIcons";
 import { formatDistanceToNow } from "date-fns";
 
 function RecentSessions({ sessions, isLoading }) {
   return (
-    <div className="card bg-base-100 border-2 border-accent/20 hover:border-accent/30 mt-8">
-      <div className="card-body">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="icon-box p-2">
-            <Clock className="w-5 h-5 text-base-content" />
-          </div>
-          <h2 className="text-2xl font-black">Your Past Sessions</h2>
-        </div>
+    <section className="border border-base-300 bg-base-200 rounded-xl overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-3.5 border-b border-base-300">
+        <h2 className="text-base font-bold text-base-content">Past Sessions</h2>
+        <span className="text-xs font-mono text-base-content/60">{sessions.length} total</span>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {isLoading ? (
-            <div className="col-span-full flex items-center justify-center py-20">
-              <Loader className="w-10 h-10 animate-spin text-primary" />
-            </div>
-          ) : sessions.length > 0 ? (
-            sessions.map((session) => (
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader className="size-6 animate-spin text-primary" />
+        </div>
+      ) : sessions.length === 0 ? (
+        <div className="px-5 py-10">
+          <p className="text-sm font-medium text-base-content">No past sessions yet</p>
+          <p className="text-xs text-base-content/70 mt-0.5">
+            Completed sessions will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y divide-base-300">
+          {sessions.map((session) => {
+            const count = (session.participants?.length || 0) + 1;
+            const isActive = session.status === "active";
+
+            return (
               <div
                 key={session._id}
-                className={`card relative ${
-                  session.status === "active"
-                    ? "bg-success/10 border-success/30 hover:border-success/60"
-                    : "bg-base-200 border-base-300 hover:border-primary/30"
-                }`}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5"
               >
-                {session.status === "active" && (
-                  <div className="absolute top-3 right-3">
-                    <div className="badge badge-success gap-1">
-                      <div className="w-1.5 h-1.5 bg-success rounded-none animate-pulse" />
-                      ACTIVE
-                    </div>
+                <div className="flex items-center gap-3">
+                  <div className="icon-box size-9 shrink-0">
+                    <Code2 className="size-4 text-primary" />
                   </div>
-                )}
-
-                <div className="card-body p-5">
-                  <div className="flex items-start gap-3 mb-4">
-                    <div className="icon-box w-12 h-12">
-                      <Code2 className="w-6 h-6 text-base-content" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-base mb-1 truncate">
-                        {session.language?.toUpperCase() || "UNKNOWN"}
-                      </h3>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 text-sm opacity-80 mb-4">
+                  <div>
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4" />
-                      <span>
-                        {formatDistanceToNow(new Date(session.createdAt), {
-                          addSuffix: true,
-                        })}
+                      <span className="text-sm font-semibold text-base-content">
+                        {session.name || "Untitled Session"}
+                      </span>
+                      {isActive && <span className="badge badge-success badge-xs">Active</span>}
+                    </div>
+                    <div className="flex items-center gap-4 text-xs text-base-content/70 mt-0.5">
+                      <span className="flex items-center gap-1">
+                        <Clock className="size-3.5" />
+                        {formatDistanceToNow(new Date(session.createdAt), { addSuffix: true })}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Users className="size-3.5" />
+                        {count} {count === 1 ? "participant" : "participants"}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Users className="w-4 h-4" />
-                      <span>
-                        {(session.participants?.length || 0) + 1} participant
-                        {session.participants?.length ? "s" : ""}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-3 border-t border-base-300">
-                    <span className="text-xs font-semibold opacity-80 uppercase">Completed</span>
-                    <span className="text-xs opacity-40">
-                      {new Date(session.updatedAt).toLocaleDateString()}
-                    </span>
                   </div>
                 </div>
+
+                <span className="text-xs font-mono text-base-content/60">
+                  {new Date(session.updatedAt).toLocaleDateString()}
+                </span>
               </div>
-            ))
-          ) : (
-            <div className="col-span-full text-center py-16">
-              <div className="icon-box w-20 h-20 mx-auto mb-4">
-                <Trophy className="w-10 h-10 text-base-content/70" />
-              </div>
-              <p className="text-lg font-semibold opacity-70 mb-1">No sessions yet</p>
-              <p className="text-sm opacity-50">Start your coding journey today!</p>
-            </div>
-          )}
+            );
+          })}
         </div>
-      </div>
-    </div>
+      )}
+    </section>
   );
 }
 

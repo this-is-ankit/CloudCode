@@ -1,32 +1,18 @@
-import { TrophyIcon, UsersIcon } from "./icons/ModernIcons";
-
 function StatsCards({ activeSessionsCount, recentSessionsCount }) {
   return (
-    <div className="lg:col-span-1 grid grid-cols-1 gap-6">
-      {/* Active Count */}
-      <div className="card bg-base-100 border-2 border-primary/20 hover:border-primary/40">
-        <div className="card-body">
-          <div className="flex items-center justify-between mb-3">
-            <div className="icon-box p-3">
-              <UsersIcon className="w-7 h-7 text-base-content" />
-            </div>
-          </div>
-          <div className="text-4xl font-black mb-1">{activeSessionsCount}</div>
-          <div className="text-sm opacity-60">Active Sessions</div>
-        </div>
+    <div className="flex flex-wrap items-center gap-6 border border-base-300 bg-base-200 px-5 py-3 rounded-xl">
+      <div className="flex items-baseline gap-2.5">
+        <span className="text-2xl font-bold font-mono text-primary">{activeSessionsCount}</span>
+        <span className="text-sm text-base-content/75">Active Sessions</span>
       </div>
 
-      {/* Recent Count */}
-      <div className="card bg-base-100 border-2 border-secondary/20 hover:border-secondary/40">
-        <div className="card-body">
-          <div className="flex items-center justify-between mb-3">
-            <div className="icon-box p-3">
-              <TrophyIcon className="w-7 h-7 text-base-content" />
-            </div>
-          </div>
-          <div className="text-4xl font-black mb-1">{recentSessionsCount}</div>
-          <div className="text-sm opacity-60">Total Sessions</div>
-        </div>
+      <div className="h-5 w-px bg-base-300 hidden sm:block" />
+
+      <div className="flex items-baseline gap-2.5">
+        <span className="text-2xl font-bold font-mono text-base-content">
+          {recentSessionsCount}
+        </span>
+        <span className="text-sm text-base-content/75">Past Sessions</span>
       </div>
     </div>
   );

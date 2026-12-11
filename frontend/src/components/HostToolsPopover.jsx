@@ -1,15 +1,16 @@
+import { useEffect, useRef } from "react";
 import {
   CheckIcon,
   CodeIcon,
   EyeOffIcon,
   ListChecksIcon,
   LogOutIcon,
+  MenuIcon,
   PencilOffIcon,
   PresentationIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   UserMinusIcon,
-  WrenchIcon,
 } from "./icons/ModernIcons";
 
 function HostToolsPopover({
@@ -29,12 +30,27 @@ function HostToolsPopover({
   onEndSession,
 }) {
   const participants = session?.participants || [];
+  const detailsRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (detailsRef.current?.open && !detailsRef.current.contains(event.target)) {
+        detailsRef.current.open = false;
+      }
+    };
+
+    document.addEventListener("pointerdown", handleClickOutside);
+    return () => document.removeEventListener("pointerdown", handleClickOutside);
+  }, []);
 
   return (
-    <details className="dropdown dropdown-end">
-      <summary className="btn btn-sm btn-primary gap-2">
-        <WrenchIcon className="w-4 h-4" />
-        Host Tools
+    <details ref={detailsRef} className="dropdown dropdown-end">
+      <summary
+        className="btn btn-sm bg-base-100 border border-base-300 hover:border-primary text-base-content px-2.5"
+        aria-label="Host tools"
+        title="Host tools"
+      >
+        <MenuIcon className="w-5 h-5" />
       </summary>
       <div className="dropdown-content z-[40] mt-2 w-80 rounded-box border border-base-300 bg-base-100 p-3 shadow-xl">
         <div className="space-y-3">

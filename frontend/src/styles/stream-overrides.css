@@ -1,4 +1,6 @@
 .str-video {
+  container-type: inline-size;
+  container-name: video-box;
   --str-video__background-color1: var(--bg-1);
   --str-video__background-color2: var(--bg-2);
   --str-video__text-color1: var(--text-1);
@@ -8,9 +10,100 @@
   --str-video__border-color: var(--border);
 }
 
+@container video-box (max-width: 440px) {
+  .str-video .str-video__call-controls {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .str-video .str-video__call-controls button {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 6px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .str-video .str-video__call-controls .str-video__call-controls__button {
+    width: 30px;
+    min-width: 30px;
+    padding: 0;
+  }
+
+  .str-video .str-video__call-controls svg,
+  .str-video .str-video__call-controls .str-video__icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  .str-video .video-header-btn {
+    height: 26px;
+    min-height: 26px;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+
+  .str-video .video-header-icon {
+    font-size: 13px;
+  }
+}
+
+@container video-box (max-width: 320px) {
+  .str-video .str-video__call-controls {
+    gap: 4px;
+  }
+
+  .str-video .str-video__call-controls button {
+    height: 26px;
+    min-height: 26px;
+    padding: 0 5px;
+  }
+
+  .str-video .str-video__call-controls .str-video__call-controls__button {
+    width: 26px;
+    min-width: 26px;
+    padding: 0;
+  }
+
+  .str-video .str-video__call-controls svg,
+  .str-video .str-video__call-controls .str-video__icon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .str-video .video-header-label {
+    display: none;
+  }
+}
+
 .str-video .str-video__participant-view,
 .str-video .str-video__speaker-layout {
-  border-radius: 14px;
+  border-radius: 10px;
+}
+
+.str-video .str-video__call-controls {
+  background: transparent;
+}
+
+.str-video .str-video__call-controls__button:not(.str-video__call-controls__button--variant-danger),
+.str-video .str-video__composite-button__button-group {
+  background-color: rgba(11, 13, 12, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.str-video .str-video__call-controls__button--variant-danger {
+  background-color: #e5534b;
+  color: #ffffff;
+  border-radius: 9999px;
+}
+
+.str-video .str-video__call-controls__button--variant-danger:hover {
+  background-color: #dc2626;
 }
 
 .str-chat {

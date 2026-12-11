@@ -132,3 +132,27 @@ export function User(props) {
 export function CrownIcon(props) {
   return <BaseIcon icon="ph:crown" {...props} />;
 }
+export function MaximizeIcon(props) {
+  return <BaseIcon icon="ph:arrows-out-simple" {...props} />;
+}
+export function MinimizeIcon(props) {
+  return <BaseIcon icon="ph:picture-in-picture" {...props} />;
+}
+export function MenuIcon({ className, ...props }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      className={className || "size-5"}
+      aria-hidden="true"
+      {...props}
+    >
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="18" x2="20" y2="18" />
+    </svg>
+  );
+}

@@ -3,6 +3,20 @@ import { Loader2Icon, PlayIcon } from "./icons/ModernIcons";
 import { LANGUAGE_CONFIG } from "../data/problems";
 import { useTheme } from "../context/ThemeProvider";
 
+function defineDarkTheme(monaco) {
+  monaco.editor.defineTheme("cloud-green-dark", {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: {
+      "editor.background": "#0B0D0C",
+      "editor.lineHighlightBackground": "#121614",
+      "editorCursor.foreground": "#3ECF8E",
+      "editor.selectionBackground": "#3ECF8E33",
+    },
+  });
+}
+
 function CodeEditorPanel({
   selectedLanguage,
   code,
@@ -12,16 +26,13 @@ function CodeEditorPanel({
   onRunCode,
 }) {
   const { isDark } = useTheme();
+  const langConfig = LANGUAGE_CONFIG[selectedLanguage];
 
   return (
-    <div className="h-full bg-base-300 flex flex-col">
-      <div className="flex items-center justify-between px-4 py-3 bg-base-100 border-t border-base-300">
-        <div className="flex items-center gap-3">
-          <img
-            src={LANGUAGE_CONFIG[selectedLanguage].icon}
-            alt={LANGUAGE_CONFIG[selectedLanguage].name}
-            className="size-6"
-          />
+    <div className="h-full bg-base-100 flex flex-col">
+      <div className="flex items-center justify-between px-4 py-2 bg-base-200 border-b border-base-300">
+        <div className="flex items-center gap-2.5">
+          <img src={langConfig.icon} alt={langConfig.name} className="size-5" />
           <select className="select select-sm" value={selectedLanguage} onChange={onLanguageChange}>
             {Object.entries(LANGUAGE_CONFIG).map(([key, lang]) => (
               <option key={key} value={key}>
@@ -35,12 +46,12 @@ function CodeEditorPanel({
           {isRunning ? (
             <>
               <Loader2Icon className="size-4 animate-spin" />
-              Running...
+              <span>Running...</span>
             </>
           ) : (
             <>
               <PlayIcon className="size-4" />
-              Run Code
+              <span>Run Code</span>
             </>
           )}
         </button>
@@ -48,14 +59,15 @@ function CodeEditorPanel({
 
       <div className="flex-1">
         <Editor
-          height={"100%"}
-          language={LANGUAGE_CONFIG[selectedLanguage].monacoLang}
+          height="100%"
+          language={langConfig.monacoLang}
           value={code}
           onChange={onCodeChange}
-          theme={isDark ? "vs-dark" : "vs"}
+          beforeMount={defineDarkTheme}
+          theme={isDark ? "cloud-green-dark" : "vs"}
           options={{
             fontFamily: "JetBrains Mono",
-            fontSize: 15,
+            fontSize: 14,
             lineNumbers: "on",
             scrollBeyondLastLine: false,
             automaticLayout: true,
@@ -67,4 +79,5 @@ function CodeEditorPanel({
     </div>
   );
 }
+
 export default CodeEditorPanel;
